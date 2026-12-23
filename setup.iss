@@ -1,14 +1,14 @@
 [Setup]
 AppId=LenoraDesktop
 AppName=Lenora
-AppVersion=0.2
+AppVersion=0.2.1
 DefaultDirName={localappdata}\Programs\Lenora
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=lenora.ico
 OutputDir=..\release
-OutputBaseFilename=Lenora-0.2-Windows-x64-Setup
+OutputBaseFilename=Lenora-0.2.1-Windows-x64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
@@ -33,4 +33,3 @@ Root: HKCU; Subkey: "Software\Classes\CLSID\{{860BB310-5D01-11D0-BD3B-00A0C911CE
 Type: files; Name: "{localappdata}\Lenora\preferences.json"
 [Run]
 Filename: "{app}\Lenora.exe"; Description: "Open Lenora and set up a shortcut"; Flags: nowait postinstall skipifsilent
-

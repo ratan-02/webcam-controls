@@ -7,15 +7,33 @@ from output import Output
 
 ROOT=Path(__file__).parent
 DEFAULT=dict(Brightness=0,Contrast=0,Saturation=0,Temperature=0,Sharpness=0,Zoom=100,Blur=0,Noise=0,Mirror=True,Mode="Balanced")
+LIMITS=dict(Sharpness=(-10,10),Brightness=(-70,70),Contrast=(-60,60),
+            Saturation=(-100,100),Temperature=(-100,100),Zoom=(100,400),
+            Blur=(0,100),Noise=(0,100))
+MODES=("Eco","Balanced","Detail")
+
+def normalized(config):
+    result=DEFAULT.copy()
+    if not isinstance(config,dict):return result
+    for name,(lo,hi) in LIMITS.items():
+        value=config.get(name)
+        if type(value) is int:result[name]=max(lo,min(value,hi))
+    if type(config.get("Mirror")) is bool:result["Mirror"]=config["Mirror"]
+    if config.get("Mode") in MODES:result["Mode"]=config["Mode"]
+    return result
 PROFILES={"Natural":DEFAULT,"Meeting":dict(DEFAULT,Brightness=6,Contrast=5,Sharpness=1,Noise=22),
           "Portrait":dict(DEFAULT,Blur=65,Sharpness=-2,Temperature=9),"Low light":dict(DEFAULT,Brightness=30,Noise=60,Contrast=-6)}
 
 def sources(backend):
-    return [x for x in enumerate_cameras(backend) if not any(word in x.name.lower() for word in ('virtual','lenora camera','loopback'))]
+    try:
+        return [x for x in enumerate_cameras(backend) if x.name and not any(word in x.name.lower() for word in ('virtual','lenora camera','loopback'))]
+    except (OSError,RuntimeError,cv2.error):
+        return []
 
 class Processor:
     def __init__(self):
         self.session=self.mask=None
+        self.geometry=None
         self.last=0
 
     def portrait(self,f,amount):
@@ -24,7 +42,7 @@ class Processor:
             opt=ort.SessionOptions()
             opt.intra_op_num_threads=2
             self.session=ort.InferenceSession(str(ROOT/"person.onnx"),opt,providers=['CPUExecutionProvider'])
-        if time.monotonic()-self.last>.09:
+        if self.mask is None or time.monotonic()-self.last>.09:
             blob=cv2.dnn.blobFromImage(f,1/127.5,(192,192),(127.5,127.5,127.5),swapRB=True)
             pred=self.session.run(None,{self.session.get_inputs()[0].name:blob})[0][0,1]
             pred=np.clip((pred-.18)*1.65,0,1)
@@ -53,6 +71,10 @@ class Processor:
             gray=cv2.cvtColor(cv2.cvtColor(f,cv2.COLOR_BGR2GRAY),cv2.COLOR_GRAY2BGR)
             k=s["Saturation"]/100
             f=cv2.addWeighted(f,1+k,gray,-k,0)
+        geometry=(s["Mirror"],s["Zoom"],w,h)
+        if self.geometry!=geometry:
+            self.mask=None
+            self.geometry=geometry
         if s["Blur"]:f=self.portrait(f,s["Blur"])
         else:self.mask=None
         k=s["Sharpness"]
@@ -75,6 +97,9 @@ class Stream:
 
     def start(self,name):
         if self.active():return
+        if not name:
+            self.note="No camera found. Connect a webcam and try again."
+            return
         self.stop.clear()
         self.note="Connecting…"
         self.thread=threading.Thread(target=self.run,args=(name,),daemon=True)
@@ -86,16 +111,26 @@ class Stream:
             proc=Processor()
             out=Output()
             for backend in (cv2.CAP_MSMF,cv2.CAP_DSHOW):
+                if self.stop.is_set():break
                 cam=next((x for x in sources(backend) if x.name==name),None)
                 if cam is None:continue
                 cap=cv2.VideoCapture(cam.index,backend)
+                if not cap.isOpened():
+                    cap.release()
+                    cap=None
+                    continue
                 cap.set(3,1280);cap.set(4,720)
                 started=time.monotonic()
                 count=blank=0
                 while not self.stop.is_set():
                     ok,f=cap.read()
-                    if not ok:break
+                    if not ok or f is None:break
                     if f[::20,::20].std()<.8:
+                        if not blank:
+                            self.frames=None
+                            self.fps=0
+                            out.clear()
+                            self.note="Blank video. Check the camera shutter."
                         blank+=1
                         if blank>25:break
                         continue
@@ -108,7 +143,12 @@ class Stream:
                     count+=1
                     dt=time.monotonic()-started
                     if dt>=1:self.fps=round(count/dt);count=0;started=time.monotonic()
+                self.frames=None
+                self.fps=0
+                out.clear()
+                proc.mask=None
                 cap.release()
+                cap=None
                 if self.stop.is_set():break
             self.note="Camera off" if self.stop.is_set() else "Camera unavailable. Check shutter or close other camera apps."
         except Exception as e:self.note=str(e)[:120]

@@ -19,8 +19,10 @@ class Output:
         self.buffer[8]=self.back
         struct.pack_into("Q",self.buffer,0,clock())
         self.back ^= 1
-    def close(self):
+    def clear(self):
         self.buffer[:64]=bytes(64)
+    def close(self):
+        self.clear()
         self.buffer[64:]=bytes(2*N)
         self.buffer.close()
 

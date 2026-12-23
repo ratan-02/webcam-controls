@@ -1,4 +1,4 @@
-"""Lenora 0.2 • Windows desktop studio."""
+"""Lenora 0.2.1 • Windows desktop studio."""
 import os,sys,json,time,threading,subprocess,winreg,urllib.request,webbrowser,msvcrt
 from pathlib import Path
 from PySide6.QtWidgets import *
@@ -13,6 +13,23 @@ home=Path(os.environ["LOCALAPPDATA"])/"Lenora"
 home.mkdir(exist_ok=True)
 settings=home/"preferences.json"
 signal=home/"launch"
+VERSION="0.2.1"
+
+def preferences():
+    try:data=json.loads(settings.read_text())
+    except (OSError,ValueError):data={}
+    if not isinstance(data,dict):data={}
+    data["last"]=normalized(data.get("last"))
+    if isinstance(data.get("custom"),dict):
+        data["custom"]=normalized(data["custom"])
+    else:data.pop("custom",None)
+    if data.get("profile") not in [*PROFILES,"Custom"]:data["profile"]="Natural"
+    if data.get("theme") not in ("Light","Dark","System"):data["theme"]="Dark"
+    key=data.get("key")
+    if not (isinstance(key,list) and len(key)==2 and key[0] in MODS and key[1] in KEYS):
+        data.pop("key",None)
+    return data
+
 def write(data):
     tmp=settings.with_suffix(".tmp")
     tmp.write_text(json.dumps(data))
@@ -100,13 +117,13 @@ class Canvas(QWidget):
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        try:self.prefs=json.loads(settings.read_text())
-        except (OSError,ValueError):self.prefs={}
+        self.prefs=preferences()
+        self.restart=False
         self.stream=Stream();self.binding=None;self.updateMsg=None;self.mini=False
         self.stream.config.update(self.prefs.get("last",{}))
         self.setWindowTitle("Lenora  •  Camera Studio");self.resize(1150,725)
         self.tray=QSystemTrayIcon(app.windowIcon(),self);menu=QMenu(self)
-        menu.addAction("Open Lenora",self.reveal);menu.addAction("Stop camera",self.stream.stop.set)
+        menu.addAction("Open Lenora",self.reveal);menu.addAction("Stop camera",self.stopStream)
         menu.addAction("Quit",self.quit);self.tray.setContextMenu(menu);self.tray.show()
         self.tray.activated.connect(lambda why:self.reveal() if why==QSystemTrayIcon.Trigger else None)
         layout=QVBoxLayout(self);layout.setContentsMargins(22,16,22,18);layout.setSpacing(13)
@@ -114,12 +131,12 @@ class Window(QWidget):
         self.pin=btn("Pin",self.top);self.pin.setCheckable(True)
         self.fold=btn("Controls",self.foldPanel);self.fold.setCheckable(True);self.fold.setChecked(True)
         self.head=QWidget();top=QHBoxLayout(self.head);top.setContentsMargins(0,0,0,0)
-        top.addWidget(icon);top.addWidget(label("Lenora","title"));top.addWidget(label("  /  STUDIO    0.2","muted"));top.addStretch()
+        top.addWidget(icon);top.addWidget(label("Lenora","title"));top.addWidget(label("  /  STUDIO    "+VERSION,"muted"));top.addStretch()
         for item in (self.pin,btn("Mini preview",self.compact),btn("Controls only",self.tiny),self.fold,btn("Settings",self.options)):top.addWidget(item)
         layout.addWidget(self.head)
         split=QHBoxLayout();layout.addLayout(split,1);split.setSpacing(18)
         self.left=QWidget();main=QVBoxLayout(self.left);main.setContentsMargins(0,0,0,0);split.addWidget(self.left,1)
-        self.cam=QComboBox();self.cam.addItems([x.name for x in sources(cv2.CAP_DSHOW)])
+        self.cam=QComboBox();self.refreshCameras()
         self.cam.setMinimumWidth(170)
         self.stats=label("","muted")
         self.bar=QWidget();bar=QHBoxLayout(self.bar);bar.setContentsMargins(0,0,0,0)
@@ -146,9 +163,10 @@ class Window(QWidget):
         side.addWidget(self.tinyBar);self.tinyBar.hide()
         row(side,label("Adjustments","section"),None,btn("Reset",lambda:self.apply(DEFAULT)))
         self.profile=QComboBox();self.profile.addItems([*PROFILES,"Custom"]);self.profile.setCurrentText(self.prefs.get("profile","Natural"))
+        self.profile.model().item(len(PROFILES)).setEnabled("custom" in self.prefs)
         self.profile.activated.connect(self.selectProfile)
         row(side,self.profile,btn("Save custom",self.saveCustom))
-        self.quality=QComboBox();self.quality.addItems(["Eco","Balanced","Detail"])
+        self.quality=QComboBox();self.quality.addItems(MODES)
         self.quality.currentTextChanged.connect(lambda v:self.setval("Mode",v))
         row(side,label("1080p scaling","muted"),None,self.quality)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setFrameShape(QFrame.NoFrame)
@@ -156,10 +174,14 @@ class Window(QWidget):
         content=QWidget();self.controls=QVBoxLayout(content);self.controls.setContentsMargins(1,6,10,2);self.controls.setSpacing(4)
         scroll.setWidget(content);side.addWidget(scroll,1)
         self.sliders={}
-        for name,lo,hi in [('Sharpness',-10,10),('Brightness',-70,70),('Contrast',-60,60),('Saturation',-100,100),('Temperature',-100,100),('Zoom',100,400),('Blur',0,100),('Noise',0,100)]:
+        for name,(lo,hi) in LIMITS.items():
             self.addslider(name,lo,hi)
         self.controls.addStretch()
         side.addWidget(btn("Camera hardware",self.hardware))
+        self.tinyStatus=label("Camera off","muted")
+        self.tinyStatus.setWordWrap(True)
+        self.tinyStatus.hide()
+        side.addWidget(self.tinyStatus)
         side.addWidget(label("Double-click a slider to reset","muted"))
         self.anim=QPropertyAnimation(self.panel,b"maximumWidth",self);self.anim.setDuration(260);self.anim.setEasingCurve(QEasingCurve.OutCubic)
         self.apply(self.stream.config.copy())
@@ -199,10 +221,18 @@ class Window(QWidget):
     def setval(self,n,v):self.stream.config[n]=v
     def selectProfile(self):
         name=self.profile.currentText()
+        if name=="Custom" and "custom" not in self.prefs:
+            self.notify("Adjust the sliders and click Save custom first.")
+            return
         self.apply(PROFILES.get(name,self.prefs.get("custom",DEFAULT)))
     def saveCustom(self):
-        self.prefs["custom"]=self.stream.config.copy();self.profile.setCurrentText("Custom");self.save();self.notify("Custom profile saved")
+        self.prefs["custom"]=self.stream.config.copy()
+        self.profile.model().item(len(PROFILES)).setEnabled(True)
+        self.profile.setCurrentText("Custom")
+        if self.save():self.notify("Custom profile saved")
     def apply(self,s):
+        # Apply a full profile in one operation, even while frames are being processed.
+        self.stream.config=s.copy()
         for n,v in self.sliders.items():v.setValue(s[n])
         self.mirror.setChecked(s["Mirror"]);self.changeMirror();self.quality.setCurrentText(s["Mode"])
         if s is DEFAULT:self.profile.setCurrentText("Natural")
@@ -215,7 +245,10 @@ class Window(QWidget):
     def tiny(self):
         self.anim.stop()
         if self.tinyBar.isHidden():
+            self.wasMaximized=self.isMaximized()
+            if self.wasMaximized:self.showNormal()
             self.oldRect=self.geometry()
+            self.tinyStatus.show()
             self.head.hide();self.left.hide()
             self.layout().setContentsMargins(4,4,4,4)
             self.panel.setMaximumWidth(16777215);self.tinyBar.show()
@@ -224,17 +257,25 @@ class Window(QWidget):
             a=self.screen().availableGeometry()
             self.move(a.right()-self.width()-24,a.top()+40)
         else:
+            self.tinyStatus.hide()
             self.tinyBar.hide();self.head.show();self.left.show()
             self.layout().setContentsMargins(22,16,22,18)
             self.panel.setMaximumWidth(318 if self.fold.isChecked() else 0)
             self.setWindowFlag(Qt.WindowStaysOnTopHint,self.pin.isChecked());self.show()
             self.setGeometry(self.oldRect)
+            if self.wasMaximized:self.showMaximized()
     def compact(self):
-        if not self.mini:self.fullSize=self.size()
+        if not self.mini:
+            self.miniMaximized=self.isMaximized()
+            if self.miniMaximized:self.showNormal()
+            self.fullSize=self.geometry()
         self.mini=not self.mini
         for w in [self.panel,self.head,self.bar,self.compare,self.snap,self.mirror]:w.setVisible(not self.mini)
         self.restore.setVisible(self.mini)
-        self.resize(QSize(460,350) if self.mini else self.fullSize)
+        if self.mini:self.resize(460,350)
+        else:
+            self.setGeometry(self.fullSize)
+            if self.miniMaximized:self.showMaximized()
     def top(self):
         self.setWindowFlag(Qt.WindowStaysOnTopHint,self.pin.isChecked());self.show()
     def notify(self,msg):self.info.setText(msg);self.feedback=time.monotonic()+3
@@ -243,11 +284,38 @@ class Window(QWidget):
         if not f:return
         path,_=QFileDialog.getSaveFileName(self,"Save snapshot",str(Path.home()/"Pictures"/time.strftime("Lenora-%Y%m%d-%H%M%S.png")),"PNG (*.png)")
         if path:self.notify("Saved snapshot" if image(f[1]).save(path) else "Could not save")
+    def refreshCameras(self):
+        name=self.cam.currentText() or self.prefs.get("source")
+        names=[x.name for x in sources(cv2.CAP_DSHOW)]
+        if not names:names=[x.name for x in sources(cv2.CAP_MSMF)]
+        self.cam.clear()
+        self.cam.addItems(names)
+        if name in names:self.cam.setCurrentText(name)
+        elif name:
+            self.cam.setPlaceholderText("Select a camera")
+            self.cam.setCurrentIndex(-1)
+    def startStream(self):
+        if self.stream.active():
+            if self.stream.stop.is_set():self.restart=True
+            return
+        self.feedback=0
+        self.restart=False
+        self.refreshCameras()
+        if self.cam.count() and self.cam.currentIndex()<0:
+            self.stream.note="Selected camera unavailable. Select another camera."
+            return
+        self.stream.start(self.cam.currentText())
+    def stopStream(self):
+        self.restart=False
+        self.feedback=0
+        self.stream.stop.set()
+        self.canvas.frames=None
+        self.canvas.update()
     def toggle(self):
-        if self.stream.active():self.stream.stop.set()
-        else:self.stream.start(self.cam.currentText())
+        if self.stream.active() and not self.stream.stop.is_set():self.stopStream()
+        else:self.startStream()
     def reveal(self):self.showNormal();self.raise_();self.activateWindow()
-    def launch(self):self.reveal();self.stream.start(self.cam.currentText())
+    def launch(self):self.reveal();self.startStream()
     def tick(self):
         if signal.exists():
             try:
@@ -261,9 +329,12 @@ class Window(QWidget):
                 if QMessageBox.question(self,"Lenora",text+" Open GitHub releases?")==QMessageBox.Yes:webbrowser.open("https://github.com/ratan-02/webcam-controls/releases")
             else:QMessageBox.information(self,"Lenora",text)
         if not self.isVisible():return
-        f=self.stream.frames
+        if self.restart and not self.stream.active():self.startStream()
+        f=None if self.stream.stop.is_set() else self.stream.frames
         if f is not self.canvas.frames:self.canvas.frames=f;self.canvas.update()
-        live=self.stream.active()
+        live=self.stream.active() and not self.stream.stop.is_set()
+        if self.tinyStatus.isVisible():
+            self.tinyStatus.setText(self.info.text() if self.feedback>time.monotonic() else self.stream.note)
         self.tinyStart.setText("Stop" if live else "Start");self.tinyMirror.setChecked(self.mirror.isChecked())
         self.cam.setEnabled(not live);self.start.setText("Stop camera" if live else "Start camera")
         self.compare.setEnabled(bool(f));self.snap.setEnabled(bool(f))
@@ -275,19 +346,24 @@ class Window(QWidget):
         idx=next((x.index for x in sources(cv2.CAP_DSHOW) if x.name==self.cam.currentText()),None)
         if idx is None:return
         if not hasattr(self,"devices"):self.devices={}
-        devices=self.devices.setdefault(idx,[]) 
+        devices=self.devices.setdefault(idx,[])
         if not devices:devices.extend([Device(idx,video=True),Device(idx)])
         d=QDialog(self);d.setWindowTitle("Hardware • session only");d.setMinimumWidth(380);l=QVBoxLayout(d)
         for dev,names in zip(devices,[{0:"Brightness",1:"Contrast",3:"Saturation",4:"Sharpness",5:"Gamma",7:"White balance",8:"Backlight"},{4:"Exposure",6:"Focus"}]):
             for k,n in names.items():
                 if k not in dev.ranges:continue
-                spec=dev.ranges[k];v,mode=dev.read(k);s=Slider(Qt.Horizontal);s.setRange(spec.low,spec.high);s.default=spec.default;s.setValue(v)
+                spec=dev.ranges[k]
+                try:v,mode=dev.read(k)
+                except OSError:continue
+                s=Slider(Qt.Horizontal);s.setRange(spec.low,spec.high);s.default=spec.default;s.setValue(v)
                 auto=QCheckBox("Auto");auto.setChecked(bool(mode&1));auto.setEnabled(bool(spec.modes&1));value=label(str(v))
                 def update(_,dev=dev,k=k,s=s,auto=auto,spec=spec,value=value):
                     try:dev.set(k,spec.snap(s.value()),1 if auto.isChecked() else 2);value.setText(str(dev.read(k)[0]))
                     except OSError:value.setText("Busy")
+                s.setDisabled(auto.isChecked())
+                auto.toggled.connect(s.setDisabled)
                 s.valueChanged.connect(update);auto.toggled.connect(update);row(l,label(n),s,value,auto)
-        l.addWidget(btn("Done",d.accept));d.exec()
+        l.addWidget(btn("Done",d.accept));d.exec();d.deleteLater()
     def reserve(self,pair):
         b=Binding(None,None);b.bind(*pair);return b
     def options(self):
@@ -322,17 +398,24 @@ class Window(QWidget):
             self.prefs["key"]=None if remove else pair;self.save();d.accept()
         row(l,btn("Check availability",assign,"main"),btn("Remove",lambda:assign(True)))
         row(l,btn("Check for updates",lambda:threading.Thread(target=self.check,daemon=True).start()),None,btn("Done",d.accept))
-        d.exec()
+        d.exec();d.deleteLater()
     def check(self):
         try:
             with urllib.request.urlopen("https://api.github.com/repos/ratan-02/webcam-controls/releases/latest",timeout=8) as res:
                 tag=json.load(res)["tag_name"]
-            self.updateMsg=("Available: "+tag if tuple(map(int,tag.lstrip("v").split(".")))>(0,2) else "No newer release found.")
+            self.updateMsg=("Available: "+tag if tuple(map(int,tag.lstrip("v").split(".")))>tuple(map(int,VERSION.split("."))) else "No newer release found.")
         except Exception:self.updateMsg="Could not check GitHub. Please try later."
     def save(self):
-        self.prefs.update(last=self.stream.config.copy(),profile=self.profile.currentText());write(self.prefs)
+        if self.cam.currentText():self.prefs["source"]=self.cam.currentText()
+        self.prefs.update(last=self.stream.config.copy(),profile=self.profile.currentText())
+        try:
+            write(self.prefs)
+            return True
+        except OSError:
+            self.notify("Could not save preferences. Check available disk space and permissions.")
+            return False
     def closeEvent(self,e):
-        self.stream.stop.set();self.canvas.frames=None;self.save()
+        self.stopStream();self.save()
         for ds in getattr(self,"devices",{}).values():
             for dev in reversed(ds):dev.close()
         self.devices={}
