@@ -1,27 +1,36 @@
 [Setup]
-AppId=CameraControlsDesktop01
-AppName=Camera Controls
-AppVersion=0.1
-DefaultDirName={localappdata}\Programs\Camera Controls
+AppId=LenoraDesktop
+AppName=Lenora
+AppVersion=0.2
+DefaultDirName={localappdata}\Programs\Lenora
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+SetupIconFile=lenora.ico
 OutputDir=..\release
-OutputBaseFilename=Camera-Controls-0.1-Windows-x64-Setup
+OutputBaseFilename=Lenora-0.2-Windows-x64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayIcon={app}\CameraControls.exe
+UninstallDisplayIcon={app}\Lenora.exe
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 [Files]
+Source: "notices\*"; DestDir: "{app}\notices"
 Source: "{#Bundle}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-Source: "GUIDE.md"; DestDir: "{app}"
+Source: "native\LenoraCamera.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "PERSON-LICENSE.txt"; DestDir: "{app}"
 [Icons]
-Name: "{userprograms}\Camera Controls"; Filename: "{app}\CameraControls.exe"
-Name: "{userdesktop}\Camera Controls v0.1"; Filename: "{app}\CameraControls.exe"; Tasks: desktopicon
+Name: "{userprograms}\Lenora"; Filename: "{app}\Lenora.exe"
+Name: "{userdesktop}\Lenora v0.2"; Filename: "{app}\Lenora.exe"; Tasks: desktopicon
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "CameraControls01"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Lenora"; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{9CF3747D-39F3-427E-B654-ED579A141682}\InprocServer32"; ValueType: string; ValueData: "{app}\LenoraCamera.dll"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{9CF3747D-39F3-427E-B654-ED579A141682}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Both"
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{860BB310-5D01-11D0-BD3B-00A0C911CE86}\Instance\{{9CF3747D-39F3-427E-B654-ED579A141682}"; ValueType: string; ValueName: "FriendlyName"; ValueData: "Lenora Camera"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{860BB310-5D01-11D0-BD3B-00A0C911CE86}\Instance\{{9CF3747D-39F3-427E-B654-ED579A141682}"; ValueType: string; ValueName: "CLSID"; ValueData: "{{9CF3747D-39F3-427E-B654-ED579A141682}"
 [UninstallDelete]
-Type: files; Name: "{localappdata}\CameraControls\shortcut.json"
+Type: files; Name: "{localappdata}\Lenora\preferences.json"
 [Run]
-Filename: "{app}\CameraControls.exe"; Description: "Open Camera Controls and set up a shortcut"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Lenora.exe"; Description: "Open Lenora and set up a shortcut"; Flags: nowait postinstall skipifsilent
+

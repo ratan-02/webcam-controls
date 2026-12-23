@@ -4,3 +4,8 @@ __pycache__/
 build/
 dist/
 *.spec
+
+*.pdb
+*.lib
+*.dll
+check.png

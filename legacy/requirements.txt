@@ -1,0 +1,6 @@
+opencv-python>=4.10,<6
+pillow>=11,<14
+pyvirtualcam>=0.14,<0.16
+cv2-enumerate-cameras>=1.2,<2
+pywin32>=308; sys_platform == "win32"
+python-xlib==0.33; sys_platform == "linux"
