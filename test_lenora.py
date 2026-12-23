@@ -41,6 +41,33 @@ class Frames(unittest.TestCase):
             self.processor.process(self.frame,dict(portrait,Zoom=300,Mirror=False))
             self.assertEqual(self.processor.geometry[:2],(False,300))
 
+    def test_negative_sharpness_softens_texture_without_smearing_edges(self):
+        frame=np.full((120,240,3),155,np.uint8)
+        # A thin dark line represents a high-contrast feature such as a lash.
+        frame[80:83,20:220]=36
+        frame[10:60]=np.random.default_rng(5).integers(147,164,(50,240,1),dtype=np.uint8)
+        baseline=frame.copy()
+        deviations=[]
+        for k in range(0,-11,-1):
+            soft=studio.soften_details(frame,k)
+            self.assertTrue(np.array_equal(soft[75:88],baseline[75:88]))
+            deviations.append(soft[15:55].std())
+        self.assertTrue(np.array_equal(frame,baseline))
+        self.assertTrue(np.array_equal(studio.soften_details(frame,0),baseline))
+        self.assertLess(deviations[-1],deviations[0]*.85)
+        self.assertGreater(deviations[-1],deviations[0]*.5)
+        self.assertTrue(all(b<=a+.01 for a,b in zip(deviations,deviations[1:])))
+
+    def test_clear_foreground_at_minimum_sharpness(self):
+        frame=np.full_like(self.frame,160)
+        frame[340:343,500:780]=35
+        for mode in studio.MODES:
+            cfg=dict(studio.DEFAULT,Mode=mode,Noise=38)
+            _,normal=self.processor.process(frame,cfg)
+            _,soft=self.processor.process(frame,dict(cfg,Sharpness=-10))
+            self.assertEqual(soft.shape,(1080,1920,3))
+            self.assertLessEqual(cv2.norm(normal,soft,cv2.NORM_INF),2)
+
     def test_min_max_controls(self):
         for index in (0,1):
             cfg=studio.normalized({k: bounds[index] for k,bounds in studio.LIMITS.items()})

@@ -1,4 +1,4 @@
-"""Lenora 0.2.1 • Windows desktop studio."""
+"""Lenora 0.2.2 • Windows desktop studio."""
 import os,sys,json,time,threading,subprocess,winreg,urllib.request,webbrowser,msvcrt
 from pathlib import Path
 from PySide6.QtWidgets import *
@@ -13,7 +13,7 @@ home=Path(os.environ["LOCALAPPDATA"])/"Lenora"
 home.mkdir(exist_ok=True)
 settings=home/"preferences.json"
 signal=home/"launch"
-VERSION="0.2.1"
+VERSION="0.2.2"
 
 def preferences():
     try:data=json.loads(settings.read_text())
@@ -215,6 +215,8 @@ class Window(QWidget):
     def addslider(self,n,lo,hi):
         val=label("","number");row(self.controls,label({"Noise":"Noise reduction","Blur":"Background blur"}.get(n,n)),None,val)
         s=Slider(Qt.Horizontal);s.setRange(lo,hi);s.default=DEFAULT[n];s.setMinimumHeight(26)
+        if n=="Sharpness":
+            s.setToolTip("Below zero softens fine texture while keeping edges clear. Double-click for 0.")
         def change(v):
             self.setval(n,v);val.setText(str(v)+("%" if n in ["Zoom","Blur","Noise"] else ""))
         s.valueChanged.connect(change);change(self.stream.config[n]);self.sliders[n]=s;self.controls.addWidget(s)

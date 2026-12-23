@@ -1,14 +1,14 @@
 [Setup]
 AppId=LenoraDesktop
 AppName=Lenora
-AppVersion=0.2.1
+AppVersion=0.2.2
 DefaultDirName={localappdata}\Programs\Lenora
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=lenora.ico
 OutputDir=..\release
-OutputBaseFilename=Lenora-0.2.1-Windows-x64-Setup
+OutputBaseFilename=Lenora-0.2.2-Windows-x64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern

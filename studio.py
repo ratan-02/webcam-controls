@@ -30,6 +30,15 @@ def sources(backend):
     except (OSError,RuntimeError,cv2.error):
         return []
 
+def soften_details(frame, sharpness):
+    """Reduce fine, low-contrast texture without broadening strong edges."""
+    if sharpness >= 0:
+        return frame
+    # Vary the mix, never the radius. Even at -10 keep 40% of the input.
+    amount = min(-sharpness, 10) * 0.06
+    smooth = cv2.bilateralFilter(frame, 3, 30, 1.2)
+    return cv2.addWeighted(frame, 1.0 - amount, smooth, amount, 0)
+
 class Processor:
     def __init__(self):
         self.session=self.mask=None
@@ -78,7 +87,7 @@ class Processor:
         if s["Blur"]:f=self.portrait(f,s["Blur"])
         else:self.mask=None
         k=s["Sharpness"]
-        if k<0:f=cv2.GaussianBlur(f,(0,0),.25-.55*k)
+        if k<0:f=soften_details(f,k)
         if k>0:f=cv2.addWeighted(f,1+k*.16,cv2.GaussianBlur(f,(0,0),1.2),-k*.16,0)
         f=cv2.resize(f,(1920,1080),interpolation={"Eco":cv2.INTER_LINEAR,"Balanced":cv2.INTER_CUBIC,"Detail":cv2.INTER_LANCZOS4}[s["Mode"]])
         if s["Mode"]=="Detail":f=cv2.addWeighted(f,1.28,cv2.GaussianBlur(f,(5,5),1),-.28,0)

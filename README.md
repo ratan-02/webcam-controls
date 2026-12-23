@@ -1,8 +1,8 @@
-# Lenora • webcam controls for Windows
+# Lenora â€¢ webcam controls for Windows
 
-Lenora 0.2.1 beta is a Windows x64 camera studio for laptops and desktop PCs. It sends mirrored, enhanced video directly to **Lenora Camera**, its own DirectShow virtual camera. No OBS, cloud processing or separate connector is needed.
+Lenora 0.2.2 beta is a Windows x64 camera studio for laptops and desktop PCs. It sends mirrored, enhanced video directly to **Lenora Camera**, its own DirectShow virtual camera. No OBS, cloud processing or separate connector is needed.
 
-[Releases](https://github.com/ratan-02/webcam-controls/releases) · [Previous Camera Controls 0.1 release and experimental macOS/Linux sources](https://github.com/ratan-02/webcam-controls/releases/tag/v0.1)
+[Releases](https://github.com/ratan-02/webcam-controls/releases) Â· [Previous Camera Controls 0.1 release and experimental macOS/Linux sources](https://github.com/ratan-02/webcam-controls/releases/tag/v0.1)
 
 ## Take a call
 
@@ -16,11 +16,15 @@ Lenora 0.2.1 beta is a Windows x64 camera studio for laptops and desktop PCs. It
 
 ## Picture settings
 
-The camera pipeline requests 720p and outputs 1920 × 1080 at up to 30 FPS. Eco, Balanced and Detail use linear, cubic and Lanczos scaling respectively. Detail adds sharpening. Software upscaling cannot recover all native 1080p detail. Background blur uses the local PP-HumanSeg model. Portrait mode takes extra CPU time.
+The camera pipeline requests 720p and outputs 1920 Ã— 1080 at up to 30 FPS. Eco, Balanced and Detail use linear, cubic and Lanczos scaling respectively. Detail adds sharpening. Software upscaling cannot recover all native 1080p detail. Background blur uses the local PP-HumanSeg model. Portrait mode takes extra CPU time.
 
 **Compare** lets you drag a divider across your preview. The outgoing picture stays enhanced. Mirror flips outgoing text too. Double-click sliders to reset them. Hardware settings depend on the webcam and are restored on close. Snapshots are saved only when requested.
 
 **Settings** includes theme, manual GitHub update checks and an optional global shortcut. Availability checks cover system registrations, but individual apps may use the same key. Saving a shortcut enables the listener at sign-in. Use the tray menu to exit.
+
+## Changes in 0.2.2
+
+Negative Sharpness now softens fine texture with a small edge-preserving filter. Lowering the slider increases the blend without widening the filter. Zero and positive values keep their previous behavior. Background blur remains a separate adjustment.
 
 ## Changes in 0.2.1
 
