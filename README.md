@@ -1,8 +1,22 @@
 # Lenora • webcam controls for Windows
 
-Lenora 0.2.2 beta is a Windows x64 camera studio for laptops and desktop PCs. It sends mirrored, enhanced video directly to **Lenora Camera**, its own DirectShow virtual camera. No OBS, cloud processing or separate connector is needed.
+Lenora is an open-source Windows x64 webcam studio for laptops and desktop PCs. It sends mirrored, enhanced video directly to **Lenora Camera**, its own DirectShow virtual camera. No OBS, cloud processing or separate connector is needed.
 
-[Releases](https://github.com/ratan-02/webcam-controls/releases) · [Previous Camera Controls 0.1 release and experimental macOS/Linux sources](https://github.com/ratan-02/webcam-controls/releases/tag/v0.1)
+## Downloads
+
+| Windows x64 | Installer | Release notes and source |
+| --- | --- | --- |
+| **Lenora v0.2.2** · recommended | [Download Lenora](https://github.com/ratan-02/webcam-controls/releases/download/v0.2.2/Lenora-0.2.2-Windows-x64-Setup.exe) | [v0.2 series](https://github.com/ratan-02/webcam-controls/releases/tag/v0.2.2) |
+| Camera Controls v0.1.1 · classic interface with update notices | [Download classic with notices](https://github.com/ratan-02/webcam-controls/releases/download/v0.1.1/Camera-Controls-0.1.1-Windows-x64-Setup.exe) | [v0.1.1](https://github.com/ratan-02/webcam-controls/releases/tag/v0.1.1) |
+| Camera Controls v0.1 · original | [Download original](https://github.com/ratan-02/webcam-controls/releases/download/v0.1/Camera-Controls-0.1-Windows-x64-Setup.exe) | [v0.1](https://github.com/ratan-02/webcam-controls/releases/tag/v0.1) |
+
+The installers are unsigned. Classic uses OBS for virtual output. [Experimental macOS and Linux source setup](https://github.com/ratan-02/webcam-controls/releases/download/v0.1/Camera-Controls-0.1-Source.zip) is available for v0.1 only. Lenora v0.2 is Windows only.
+
+### Upgrading from v0.1
+
+Quit Camera Controls and install Lenora directly. You can skip v0.1.1. Lenora installs separately and keeps its own preferences. To reuse the same shortcut, remove it from Camera Controls first. Switch your meeting app to **Lenora Camera**.
+
+To keep the classic interface, install v0.1.1 over v0.1 once. Original v0.1 installations have no network update checker. The Windows patch checks GitHub Releases when the window opens and daily while visible. **View update** opens the release page. Nothing installs automatically. No camera footage or saved preferences are sent. [Classic source and build scripts](https://github.com/ratan-02/webcam-controls/tree/v0.1.1)
 
 ## Take a call
 
