@@ -1,4 +1,4 @@
-"""Camera Controls 0.1"""
+"""Camera Controls 0.1.1"""
 import sys
 import os
 from pathlib import Path
@@ -31,7 +31,7 @@ from camera_retouch import Stream, integrated,OUTPUT
 from PIL import Image,ImageTk
 
 root = tk.Tk()
-root.title("Camera Controls 0.1")
+root.title("Camera Controls 0.1.1")
 if background: root.withdraw()
 root.resizable(False, False)
 root.attributes("-topmost", True)
@@ -247,7 +247,10 @@ footer.grid(row=26,column=0,columnspan=4,sticky="ew",pady=(12,0))
 ttk.Label(footer,text="Shortcut  ").pack(side="left")
 ttk.Button(footer,textvariable=shortcuts.label,command=shortcuts.dialog).pack(side="left")
 ttk.Button(footer,text="Quit",command=lambda:close(True)).pack(side="right")
-ttk.Label(footer,text="v0.1   ").pack(side="right")
+ttk.Label(footer,text="v0.1.1   ").pack(side="right")
+if WIN:
+    from updates import attach
+    attach(root, body)
 root.protocol("WM_DELETE_WINDOW",close)
 if not background or not shortcuts.binding: show("--start" in sys.argv)
 refresh()

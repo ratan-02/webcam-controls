@@ -1,12 +1,12 @@
 [Setup]
 AppId=CameraControlsDesktop01
 AppName=Camera Controls
-AppVersion=0.1
+AppVersion=0.1.1
 DefaultDirName={localappdata}\Programs\Camera Controls
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 OutputDir=..\release
-OutputBaseFilename=Camera-Controls-0.1-Windows-x64-Setup
+OutputBaseFilename=Camera-Controls-0.1.1-Windows-x64-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern

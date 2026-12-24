@@ -1,4 +1,8 @@
-# Camera Controls
+# Camera Controls v0.1.1
+
+[Download the Windows x64 patch](https://github.com/ratan-02/webcam-controls/releases/download/v0.1.1/Camera-Controls-0.1.1-Windows-x64-Setup.exe) · [Get Lenora v0.2.2 directly](https://github.com/ratan-02/webcam-controls/releases/tag/v0.2.2)
+
+Quit the original app and install v0.1.1 once for in-app update notices. This patch retains the classic controls. It checks the latest public GitHub release on opening the window and daily while visible. Select **View update** to review a newer Windows release. The original v0.1 app cannot receive these notices. You can also install Lenora directly without applying the patch.
 
 Adjust your webcam before a call, mirror the video other people see, and start your camera with a keyboard shortcut. Built for **laptops and desktop PCs only**. No Android or iOS app.
 

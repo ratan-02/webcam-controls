@@ -19,3 +19,7 @@ Install Python 3.11–3.13 with Tk, pip and venv. Extract the archive and run `s
 ## Maintenance
 
 Remove the shortcut before deleting a source installation. On Windows choose Quit and uninstall from Installed apps. For a Windows rebuild use a clean Python environment, install requirements.txt and PyInstaller, install Inno Setup 6 and run build.ps1 with -Python pointing to the environment's python.exe. Run test_shortcut.py in an interactive Windows session to test registration. No pre-existing Copilot mapping is shipped.
+
+## Windows update notices
+
+Version 0.1.1 checks GitHub Releases when the window opens and once a day while visible. You can also select Check for updates. View update opens the release page. You choose whether to download and run the installer. The request sends no pictures, video or saved settings. Network access is optional for camera use. The original 0.1 installer has no update checker.
